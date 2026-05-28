@@ -1,0 +1,46 @@
+{
+  "name": "ponto-mac",
+  "version": "1.0.0",
+  "description": "Lembrete local de ponto para macOS",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "keywords": [],
+  "author": "Álan Dutra",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^26.8.1"
+  },
+  "build": {
+    "appId": "com.alandutra.pontomac",
+    "productName": "PontoInteligente",
+    "asar": true,
+    "afterPack": "build/after-pack.js",
+    "mac": {
+      "category": "public.app-category.utilities",
+      "identity": null,
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "mas": {
+      "category": "public.app-category.utilities",
+      "entitlements": "build/entitlements.mas.plist",
+      "entitlementsInherit": "build/entitlements.mas.inherit.plist",
+      "hardenedRuntime": false
+    },
+    "files": [
+      "**/*",
+      "!dist",
+      "!dist/**",
+      "!node_modules",
+      "!node_modules/**",
+      "!.DS_Store"
+    ]
+  }
+}

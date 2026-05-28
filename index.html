@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Ponto Inteligente</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Drag-bar header style macOS -->
+  <header class="app-header">
+    <div class="header-title" id="app-title-header">Ponto Inteligente</div>
+    <button id="btn-settings" class="btn-settings-header" title="Configurações" style="-webkit-app-region: no-drag;">⚙️</button>
+  </header>
+
+  <main class="app-content">
+    <!-- Clock & Status Panel -->
+    <section class="clock-panel glass-card">
+      <div id="live-clock" class="clock-time">00:00:00</div>
+      <div id="live-date" class="clock-date">Carregando data...</div>
+      <div class="status-badge-container">
+        <span id="status-badge" class="status-badge status-out">Fora de Serviço</span>
+      </div>
+      <div id="work-timer" class="work-timer hidden">Tempo hoje: <span id="timer-count">00:00:00</span></div>
+    </section>
+
+    <!-- Punch Type Selector tabs -->
+    <section class="punch-type-panel glass-card">
+      <div class="punch-type-tabs">
+        <button class="tab-item active" data-type="entrada">Entrada</button>
+        <button class="tab-item" data-type="saida_almoco">Almoço</button>
+        <button class="tab-item" data-type="retorno_almoco">Retorno</button>
+        <button class="tab-item" data-type="saida">Saída</button>
+      </div>
+    </section>
+
+    <!-- Main Register Action Button -->
+    <section class="action-panel">
+      <div class="action-buttons-wrapper">
+        <button id="btn-register" class="btn-register">
+          <span class="btn-content">
+            <svg class="clock-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span id="btn-text">Registrar Entrada</span>
+          </span>
+        </button>
+        <button id="btn-open-senior" class="btn-secondary-link">
+          🔗 Abrir sistema de ponto
+        </button>
+        <!-- Missed Alarm Banner -->
+        <div id="missed-alarm-banner" class="missed-alarm-banner hidden">
+          <span class="banner-icon">⚠️</span>
+          <span class="banner-text" id="missed-alarm-text">Você perdeu o lembrete de 10:00.</span>
+          <div class="banner-actions">
+            <button id="btn-banner-manual" class="btn-banner-action">➕ Ponto</button>
+            <button id="btn-banner-dismiss" class="btn-banner-dismiss" title="Dispensar">✖</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Alarms Config Panel -->
+    <section class="panel glass-card">
+      <div class="panel-header">
+        <h3>Lembretes para Pular na Tela</h3>
+      </div>
+      <div class="alarm-input-row">
+        <input type="time" id="alarm-time" class="time-input">
+        <button id="btn-add-alarm" class="btn-add">+</button>
+      </div>
+      <div class="alarm-list-container">
+        <div id="alarm-list" class="alarm-list">
+          <!-- Alarms populated programmatically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Logs / History -->
+    <section class="panel glass-card">
+      <div class="panel-header" style="flex-direction: column; align-items: stretch; gap: 8px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h3>Controle de Ponto</h3>
+          <div style="display: flex; align-items: center; gap: 6px; -webkit-app-region: no-drag;">
+            <button id="btn-open-manual-punch" class="btn-clear-history" style="font-size: 13px;" title="Adicionar Ponto Manual">➕</button>
+            <button id="btn-clear-history" class="btn-clear-history" title="Reiniciar pontos do dia selecionado" onclick="window.resetTodayPunch()">🔄</button>
+          </div>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; -webkit-app-region: no-drag;">
+          <input type="date" id="history-date-select" class="date-select-input">
+          <span id="total-hours" class="total-hours">Total: 00h 00m</span>
+        </div>
+      </div>
+      <div class="progress-bar-container">
+        <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%"></div>
+      </div>
+      <div class="history-list-container">
+        <div id="history-list" class="history-list">
+          <div class="no-records">Nenhum ponto registrado para esta data.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Popup Alarm Alert (Window Focus Overlayer) -->
+  <div id="alarm-modal" class="modal-overlay hidden">
+    <div class="modal-content glass-card">
+      <div class="alert-icon-pulse">🔔</div>
+      <h2>Hora do Ponto!</h2>
+      <p class="modal-desc">Você configurou um alarme para este horário. Não esqueça de registrar seu ponto!</p>
+      <div class="modal-time" id="modal-time-display">12:00</div>
+      <div class="modal-actions">
+        <button id="btn-modal-register" class="btn-modal-action btn-confirm">Registrar Ponto Agora</button>
+        <button id="btn-modal-snooze" class="btn-modal-action btn-snooze">Soneca (5 min)</button>
+        <button id="btn-modal-dismiss" class="btn-modal-action btn-dismiss">Dispensar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual Punch Input/Edit Modal -->
+  <div id="manual-punch-modal" class="modal-overlay hidden">
+    <div class="modal-content glass-card" style="max-width: 340px;">
+      <h2 id="manual-modal-title">Adicionar Ponto</h2>
+      <p class="modal-desc" style="margin-bottom: 6px;">Preencha os dados da marcação de ponto.</p>
+      
+      <!-- Form -->
+      <div class="manual-form-group" style="width: 100%; display: flex; flex-direction: column; gap: 8px; text-align: left; -webkit-app-region: no-drag;">
+        <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px;">Tipo de Marcação</label>
+        <select id="manual-punch-type" class="time-input" style="width: 100%; border-radius: 8px;">
+          <option value="entrada">Entrada</option>
+          <option value="saida_almoco">Saída Almoço</option>
+          <option value="retorno_almoco">Retorno Almoço</option>
+          <option value="saida">Saída Final</option>
+        </select>
+
+        <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px;">Data</label>
+        <input type="date" id="manual-punch-date" class="time-input" style="width: 100%; border-radius: 8px;">
+
+        <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px;">Horário</label>
+        <input type="time" id="manual-punch-time" class="time-input" style="width: 100%; border-radius: 8px;">
+      </div>
+
+      <div class="modal-actions" style="margin-top: 10px;">
+        <button id="btn-manual-save" class="btn-modal-action btn-confirm">Salvar</button>
+        <button id="btn-manual-cancel" class="btn-modal-action btn-snooze">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Screen Modal -->
+  <div id="settings-modal" class="modal-overlay hidden">
+    <div class="modal-content glass-card" style="max-width: 360px; max-height: 90vh; overflow-y: auto;">
+      <h2>Configurações</h2>
+      <p class="modal-desc" style="margin-bottom: 12px;">Ajuste o comportamento do aplicativo.</p>
+      
+      <div class="settings-form" style="width: 100%; display: flex; flex-direction: column; gap: 12px; text-align: left; -webkit-app-region: no-drag;">
+        <!-- Nome do App -->
+        <div class="manual-form-group">
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; display: block; margin-bottom: 4px;">Nome do Aplicativo</label>
+          <input type="text" id="cfg-app-name" class="time-input" style="width: 100%; border-radius: 8px;" placeholder="Ponto Inteligente">
+        </div>
+
+        <!-- URL do Sistema -->
+        <div class="manual-form-group">
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; display: block; margin-bottom: 4px;">URL do Sistema de Ponto</label>
+          <input type="url" id="cfg-senior-url" class="time-input" style="width: 100%; border-radius: 8px;" placeholder="https://seu-sistema-de-ponto.com">
+          <p class="settings-help">O app apenas abre essa página. Ele não registra ponto nem integra com sistemas externos.</p>
+        </div>
+
+        <!-- Meta Diária de Horas -->
+        <div class="manual-form-group">
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; display: block; margin-bottom: 4px;">Meta Diária de Horas (Jornada)</label>
+          <input type="number" id="cfg-daily-goal" class="time-input" style="width: 100%; border-radius: 8px;" min="1" max="24" value="8">
+        </div>
+
+        <!-- Tema Visual -->
+        <div class="manual-form-group">
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; display: block; margin-bottom: 4px;">Tema Visual</label>
+          <select id="cfg-theme" class="time-input" style="width: 100%; border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: var(--text-primary); border: 1px solid var(--border-color);">
+            <option value="dark" style="background-color: #0f172a; color: #fff;">Versão Noturna (Escuro)</option>
+            <option value="light" style="background-color: #fff; color: #000;">Versão Normal (Claro)</option>
+            <option value="system" style="background-color: #0f172a; color: #fff;">Seguir Sistema Operacional</option>
+          </select>
+        </div>
+
+        <!-- Lembretes Padrão / Fixos -->
+        <div class="manual-form-group">
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; display: block; margin-bottom: 4px;">Lembretes Padrão (Fixos)</label>
+          <div style="display: flex; gap: 6px; margin-bottom: 6px;">
+            <input type="time" id="cfg-alarm-time" class="time-input" style="flex: 1; border-radius: 8px;">
+            <button id="btn-cfg-add-alarm" class="btn-add" style="width: 40px; height: 38px; border-radius: 8px;">+</button>
+          </div>
+          <div id="cfg-alarm-list" class="alarm-list" style="max-height: 120px; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 6px;">
+            <!-- Config alarms populated here -->
+          </div>
+        </div>
+
+        <!-- Opções / Toggles -->
+        <div class="manual-form-group" style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 8px;">
+          <label class="switch-label" title="Fixar janela por cima de outros aplicativos">
+            <input type="checkbox" id="chk-always-on-top">
+            <span class="slider"></span>
+            Fixar Topo
+          </label>
+          <label class="switch-label" title="Emitir som de alarme na hora marcada">
+            <input type="checkbox" id="chk-sound">
+            <span class="slider"></span>
+            Alerta Som
+          </label>
+          <label class="switch-label" title="Abrir a URL configurada automaticamente ao registrar ponto">
+            <input type="checkbox" id="chk-auto-open">
+            <span class="slider"></span>
+            Abrir URL ao registrar
+          </label>
+          <label class="switch-label" title="Exibir o alarme ocupando a tela inteira">
+            <input type="checkbox" id="chk-fullscreen-alarm">
+            <span class="slider"></span>
+            Alarme em Tela Cheia
+          </label>
+          <label class="switch-label" title="Iniciar o aplicativo junto com o macOS">
+            <input type="checkbox" id="chk-start-on-login">
+            <span class="slider"></span>
+            Iniciar com Mac
+          </label>
+          <label class="switch-label" title="Exibir ícone na barra de ferramentas superior do Mac (Tray)">
+            <input type="checkbox" id="chk-show-tray">
+            <span class="slider"></span>
+            Ícone na Barra de Menus (Tray)
+          </label>
+        </div>
+
+      </div>
+
+      <div class="modal-actions" style="margin-top: 16px;">
+        <button id="btn-settings-save" class="btn-modal-action btn-confirm">Salvar</button>
+        <button id="btn-settings-close" class="btn-modal-action btn-dismiss">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Journey Planner Modal -->
+  <div id="journey-planner-modal" class="modal-overlay hidden">
+    <div class="modal-content glass-card" style="max-width: 360px; max-height: 90vh; overflow-y: auto;">
+      <h2>📋 Plano de Jornada</h2>
+      <p class="modal-desc" style="margin-bottom: 12px;">Seus pontos de hoje e sugestões para completar a meta.</p>
+      
+      <div style="width: 100%; display: flex; flex-direction: column; gap: 12px; text-align: left; -webkit-app-region: no-drag;">
+        <!-- Pontos Registrados -->
+        <div>
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; display: block; margin-bottom: 6px;">Pontos Registrados Hoje</label>
+          <div id="journey-registered-list" style="display: flex; flex-direction: column; gap: 6px;">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- Próximos Pontos (Sugestões Editáveis) -->
+        <div style="border-top: 1px solid var(--border-color); padding-top: 12px;">
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; display: block; margin-bottom: 6px;">Sugestões de Lembretes para Hoje</label>
+          <table class="journey-table" style="width: 100%; border-collapse: collapse;">
+            <thead>
+              <tr style="border-bottom: 1px solid var(--border-color); text-align: left;">
+                <th style="padding: 6px 0; font-size: 11px; color: var(--text-secondary);">Tipo</th>
+                <th style="padding: 6px 0; font-size: 11px; color: var(--text-secondary); text-align: center;">Horário</th>
+                <th style="padding: 6px 0; font-size: 11px; color: var(--text-secondary); width: 60px; text-align: center;">Ativo</th>
+              </tr>
+            </thead>
+            <tbody id="journey-suggested-tbody">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Total de Horas Calculado -->
+        <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.03); padding: 8px 12px; border-radius: 8px; margin-top: 6px;">
+          <span style="font-size: 13px; font-weight: 500;">Total Previsto Hoje:</span>
+          <span id="journey-total-display" style="font-size: 15px; font-weight: 700; color: var(--text-primary);">00h 00m</span>
+        </div>
+      </div>
+
+      <div class="modal-actions" style="margin-top: 16px;">
+        <button id="btn-journey-confirm" class="btn-modal-action btn-confirm">Confirmar Lembretes</button>
+        <button id="btn-journey-cancel" class="btn-modal-action btn-dismiss">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
