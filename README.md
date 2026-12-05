@@ -4,6 +4,12 @@ App de barra de menus para macOS que lembra a hora de bater o ponto. Ele não re
 
 Nasceu de um problema bem concreto: esquecer a marcação do retorno do almoço e ter que pedir ajuste depois.
 
+<p align="center">
+  <img src="docs/screenshots/principal.png" alt="Tela principal com as marcações do dia" width="320">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/alarme.png" alt="Alarme na hora do ponto" width="320">
+</p>
+
 ## O que ele faz
 
 - Lembretes fixos de entrada, almoço, retorno e saída, configuráveis
